@@ -16,6 +16,13 @@ func TestS3ConfigTestSuite(t *testing.T) {
 	suite.Run(t, new(S3ConfigTestSuite))
 }
 
+// unsetEnv removes an env var for the duration of the test; t.Setenv registers the restore.
+func unsetEnv(t *testing.T, key string) {
+	t.Helper()
+	t.Setenv(key, "")
+	os.Unsetenv(key)
+}
+
 func (suite *S3ConfigTestSuite) TestS3ConfigSource() {
 
 	awsRegion1 := "eu-central-1"
@@ -41,15 +48,7 @@ func (suite *S3ConfigTestSuite) TestS3ConfigSource() {
 
 func (suite *S3ConfigTestSuite) TestS3ConfigSourceWithoutRegion() {
 
-	prev, hasPrev := os.LookupEnv("AWS_REGION")
-	os.Unsetenv("AWS_REGION")
-	suite.T().Cleanup(func() {
-		if hasPrev {
-			os.Setenv("AWS_REGION", prev)
-		} else {
-			os.Unsetenv("AWS_REGION")
-		}
-	})
+	unsetEnv(suite.T(), "AWS_REGION")
 
 	configSource, err := s3config.NewS3ConfigSource("no-bucket", "no-key", nil)
 	suite.Nil(err)
@@ -63,24 +62,8 @@ func (suite *S3ConfigTestSuite) TestS3ConfigSourceWithoutRegion() {
 func (suite *S3ConfigTestSuite) TestS3ConfigSourceFromEnvMissingBucket() {
 
 	suite.T().Setenv("AWS_REGION", "eu-central-1")
-	prevBucket, hasBucket := os.LookupEnv("GO_CONFIG_S3_BUCKET")
-	os.Unsetenv("GO_CONFIG_S3_BUCKET")
-	suite.T().Cleanup(func() {
-		if hasBucket {
-			os.Setenv("GO_CONFIG_S3_BUCKET", prevBucket)
-		} else {
-			os.Unsetenv("GO_CONFIG_S3_BUCKET")
-		}
-	})
-	prevKey, hasKey := os.LookupEnv("GO_CONFIG_S3_KEY")
-	os.Unsetenv("GO_CONFIG_S3_KEY")
-	suite.T().Cleanup(func() {
-		if hasKey {
-			os.Setenv("GO_CONFIG_S3_KEY", prevKey)
-		} else {
-			os.Unsetenv("GO_CONFIG_S3_KEY")
-		}
-	})
+	unsetEnv(suite.T(), "GO_CONFIG_S3_BUCKET")
+	unsetEnv(suite.T(), "GO_CONFIG_S3_KEY")
 
 	source, err := s3config.NewS3ConfigSourceFromEnv()
 	suite.NotNil(err)
@@ -92,15 +75,7 @@ func (suite *S3ConfigTestSuite) TestS3ConfigSourceFromEnvMissingKey() {
 
 	suite.T().Setenv("AWS_REGION", "eu-central-1")
 	suite.T().Setenv("GO_CONFIG_S3_BUCKET", "some-bucket")
-	prevKey, hasKey := os.LookupEnv("GO_CONFIG_S3_KEY")
-	os.Unsetenv("GO_CONFIG_S3_KEY")
-	suite.T().Cleanup(func() {
-		if hasKey {
-			os.Setenv("GO_CONFIG_S3_KEY", prevKey)
-		} else {
-			os.Unsetenv("GO_CONFIG_S3_KEY")
-		}
-	})
+	unsetEnv(suite.T(), "GO_CONFIG_S3_KEY")
 
 	source, err := s3config.NewS3ConfigSourceFromEnv()
 	suite.NotNil(err)
